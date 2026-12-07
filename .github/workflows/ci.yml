@@ -32,7 +32,8 @@ jobs:
 
       - name: Verify on Windows
         if: runner.os == 'Windows'
-        run: sh .\mvnw.cmd -B verify "-Dbuild.number=${{ github.run_number }}"
+        shell: cmd
+        run: mvnw.cmd -B verify "-Dbuild.number=${{ github.run_number }}"
 
       - name: Package JAR on Unix
         if: runner.os != 'Windows'
@@ -40,7 +41,8 @@ jobs:
 
       - name: Package JAR on Windows
         if: runner.os == 'Windows'
-        run: sh .\mvnw.cmd -B package -DskipTests "-Dbuild.number=${{ github.run_number }}"
+        shell: cmd
+        run: mvnw.cmd -B package -DskipTests "-Dbuild.number=${{ github.run_number }}"
 
       - name: Upload JAR
         if: success()
