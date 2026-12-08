@@ -54,72 +54,46 @@ public final class Main {
     }
 
     /**
-     * Перевіряє записи метеостанції та обчислює чотири показники варіанта.
+     * Розбирає рядки CSV у список об'єктів {@link WeatherReading} та формує звіт.
      *
      * @param lines список рядків з вхідного CSV-файла
      * @return відформатований текст звіту
      */
     public static String processWeatherRecords(List<String> lines) {
+        List<WeatherReading> readings = new ArrayList<>();
         List<String> errors = new ArrayList<>();
-        int validCount = 0;
-        double minTemperature = Double.POSITIVE_INFINITY;
-        double totalHumidity = 0.0;
-        double maxWind = Double.NEGATIVE_INFINITY;
 
         for (int index = 0; index < lines.size(); index++) {
             String line = lines.get(index);
             int lineNumber = index + 1;
-
-            if (line == null || line.isBlank()) {
-                errors.add("Рядок %d: порожній рядок".formatted(lineNumber));
-                continue;
-            }
-
-            String[] fields = line.split(";", -1);
-            if (fields.length != 5) {
-                errors.add("Рядок %d: очікується 5 полів, отримано %d".formatted(lineNumber, fields.length));
-                continue;
-            }
-
-            String date = fields[0].trim();
-            if (date.isBlank()) {
-                errors.add("Рядок %d: порожнє поле дати".formatted(lineNumber));
-                continue;
-            }
-
             try {
-                double temperature = Double.parseDouble(fields[1].trim());
-                double humidity = Double.parseDouble(fields[2].trim());
-                double pressure = Double.parseDouble(fields[3].trim());
-                double wind = Double.parseDouble(fields[4].trim());
-
-                if (humidity < 0 || humidity > 100) {
-                    errors.add("Рядок %d: некоректна вологість (має бути від 0 до 100)".formatted(lineNumber));
-                    continue;
-                }
-                if (pressure <= 0 || wind < 0) {
-                    errors.add("Рядок %d: від'ємний або нульовий тиск чи від'ємна швидкість вітру".formatted(lineNumber));
-                    continue;
-                }
-
-                validCount++;
-                minTemperature = Math.min(minTemperature, temperature);
-                totalHumidity += humidity;
-                maxWind = Math.max(maxWind, wind);
-
-            } catch (NumberFormatException e) {
-                errors.add("Рядок %d: числове поле має помилковий формат".formatted(lineNumber));
+                readings.add(WeatherReading.fromCsv(line));
+            } catch (IllegalArgumentException e) {
+                errors.add("Рядок %d: %s".formatted(lineNumber, e.getMessage()));
             }
         }
 
-        double avgHumidity = validCount == 0 ? 0.0 : totalHumidity / validCount;
-        double displayMinTemp = validCount == 0 ? 0.0 : minTemperature;
+        double minTemperature = Double.POSITIVE_INFINITY;
+        double totalHumidity = 0.0;
+        double maxWind = Double.NEGATIVE_INFINITY;
+
+        for (WeatherReading reading : readings) {
+            minTemperature = Math.min(minTemperature, reading.getTemperature());
+            totalHumidity += reading.getHumidity();
+            maxWind = Math.max(maxWind, reading.getWind());
+        }
+
+        int validCount = readings.size();
+        TemperatureHumidity tempHumidity = new TemperatureHumidity(
+                validCount == 0 ? 0.0 : minTemperature,
+                validCount == 0 ? 0.0 : totalHumidity / validCount
+        );
         double displayMaxWind = validCount == 0 ? 0.0 : maxWind;
 
         StringBuilder sb = new StringBuilder();
         sb.append(String.format(Locale.ROOT, "Коректних записів: %d%n", validCount));
-        sb.append(String.format(Locale.ROOT, "Мінімальна температура: %.2f °C%n", displayMinTemp));
-        sb.append(String.format(Locale.ROOT, "Середня вологість: %.2f %%%n", avgHumidity));
+        sb.append(String.format(Locale.ROOT, "Мінімальна температура: %.2f °C%n", tempHumidity.minTemperature()));
+        sb.append(String.format(Locale.ROOT, "Середня вологість: %.2f %%%n", tempHumidity.averageHumidity()));
         sb.append(String.format(Locale.ROOT, "Найбільша швидкість вітру: %.2f м/с%n", displayMaxWind));
         sb.append(String.format(Locale.ROOT, "Помилок: %d%n", errors.size()));
         for (String err : errors) {
