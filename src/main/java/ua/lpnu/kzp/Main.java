@@ -1,10 +1,16 @@
 package ua.lpnu.kzp;
 
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Головний клас консольної програми для обробки метеоданих (Варіант 18).
@@ -20,6 +26,9 @@ public final class Main {
      * @param args аргументи командного рядка
      */
     public static void main(String[] args) {
+        System.setOut(new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8));
+        System.setErr(new PrintStream(new FileOutputStream(FileDescriptor.err), true, StandardCharsets.UTF_8));
+
         if (args.length == 1 && "--version".equals(args[0])) {
             System.out.printf("%s%n", BuildInfo.version());
             return;
@@ -54,7 +63,7 @@ public final class Main {
     }
 
     /**
-     * Розбирає рядки CSV у список об'єктів {@link WeatherReading} та формує звіт.
+     * Розбирає рядки CSV у поліморфний список об'єктів {@link WeatherReading} та формує звіт.
      *
      * @param lines список рядків з вхідного CSV-файла
      * @return відформатований текст звіту
@@ -76,11 +85,13 @@ public final class Main {
         double minTemperature = Double.POSITIVE_INFINITY;
         double totalHumidity = 0.0;
         double maxWind = Double.NEGATIVE_INFINITY;
+        double maxDangerIndex = 0.0;
 
         for (WeatherReading reading : readings) {
             minTemperature = Math.min(minTemperature, reading.getTemperature());
             totalHumidity += reading.getHumidity();
             maxWind = Math.max(maxWind, reading.getWind());
+            maxDangerIndex = Math.max(maxDangerIndex, reading.dangerIndex());
         }
 
         int validCount = readings.size();
@@ -89,6 +100,7 @@ public final class Main {
                 validCount == 0 ? 0.0 : totalHumidity / validCount
         );
         double displayMaxWind = validCount == 0 ? 0.0 : maxWind;
+        Set<WeatherReading> uniqueReadings = new HashSet<>(readings);
 
         StringBuilder sb = new StringBuilder();
         sb.append(String.format(Locale.ROOT, "Коректних записів: %d%n", validCount));
@@ -99,6 +111,8 @@ public final class Main {
         for (String err : errors) {
             sb.append(String.format(Locale.ROOT, "%s%n", err));
         }
+        sb.append(String.format(Locale.ROOT, "Унікальних записів: %d%n", uniqueReadings.size()));
+        sb.append(String.format(Locale.ROOT, "Максимальний індекс небезпеки: %.2f%n", maxDangerIndex));
         return sb.toString();
     }
 }

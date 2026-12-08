@@ -1,4 +1,4 @@
-# Created at 2026-12-08T20:57:52.717
+# Created at 2026-12-08T21:43:25.873
 Boot Manifest-JAR contains absolute paths in classpath 'D:\University\3 KURS\KZP\kzp-lab01-petrychuk\target\test-classes'
 Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
 'other' has different root
